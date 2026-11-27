@@ -1,0 +1,40 @@
+# ===== Git에 올리면 안 되는 것 =====
+
+# --- 1) 비밀값 (API 키, 토큰, 비밀번호) ---
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.key
+*.pem
+
+# --- 2) 개인 데이터 (보유 정보, 연도별 주가 범위 등이 저장된 DB와 백업) ---
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite
+data/*.sqlite3
+data/*.csv
+*.bak
+# data 폴더 자체는 유지
+!data/.gitkeep
+
+# --- 3) 자동 생성물 ---
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+build/
+dist/
+*.log
+
+# --- 4) 개인 설정 / 편집기 / OS ---
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
