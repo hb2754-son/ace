@@ -4,4 +4,6 @@ numpy
 plotly
 requests
 yfinance
+anthropic
+python-dotenv
 pytest

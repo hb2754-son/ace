@@ -19,3 +19,10 @@ DATA_START_DATE = "2023-03-14"
 
 # --- 증분 수집 ---
 REFETCH_DAYS = 7  # 마지막 저장일 기준 이만큼 앞에서부터 다시 받아 정정 데이터를 반영
+
+# --- 챗봇 (Claude API) ---
+ENV_PATH = BASE_DIR / ".env.local"  # ANTHROPIC_API_KEY를 넣는 파일 (git에 올리지 않음)
+CHAT_MODEL = "claude-haiku-5-5"
+CHAT_EFFORT = "low"  # 모델이 생각하는 양 (low가 가장 빠르고 저렴)
+CHAT_MAX_TOKENS = 8000  # 답변 1회의 상한 (모델의 사고 토큰 포함)
+CHAT_HISTORY_LIMIT = 20  # API에 보내는 최근 대화 메시지 수 (비용 제한)

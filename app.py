@@ -3,6 +3,8 @@ import pandas as pd
 import streamlit as st
 
 from src import charts, db
+from src.chat import build_system_prompt
+from src.chat_ui import chat_dialog
 from src.compound import monthly_prices_from_ranges, simulate_holdings
 from src.cards import STAT_CSS, estimate_card_html, fmt_won_kr, hero, section, stat_card, stat_grid
 from src.regression import estimate_from_price
@@ -192,9 +194,11 @@ st.markdown(STAT_CSS + hero("ACE 미국30년국채액티브(H) 복리 계산기"
 
 # ---------------- 보유 정보 시뮬레이션 ----------------
 holdings = st.session_state.get("holdings")
-b1, b2, _ = st.columns([1.3, 1.3, 6])
+b1, b2, b3, _ = st.columns([1.3, 1.3, 1.3, 4.7])
 if b1.button("내 보유 정보 입력", type="primary", disabled=market.empty):
     holdings_dialog(float(market["close"].iloc[-1]))
+chat_btn = b3.button("챗봇 열기", disabled=market.empty, help="시세와 시뮬레이션 결과를 Claude에게 물어봅니다.")
+sim, sim_settings = None, None  # 보유 정보가 있으면 아래에서 채워 챗봇에 전달한다
 
 if holdings:
     cost = holdings["qty"] * holdings["avg"]
@@ -233,6 +237,10 @@ if holdings:
         contribs = [monthly if (start_month + i).month == 12 else 0 for i in range(n_months)]
     sim = simulate_holdings(holdings["qty"], holdings["avg"], holdings["pl"], buy_price, month_div, contribs,
                             n_months, prices=month_prices)
+    sim_settings = {"start_month": start_month, "years": int(years), "contrib_mode": contrib_mode,
+                    "contribution": monthly, "month_div": month_div, "current_price": buy_price,
+                    "price_ranges": {y: r for y, r in saved_ranges.items()
+                                     if start_month.year <= y <= (start_month + n_months - 1).year}}
     last = sim.iloc[-1]
     profit_tone = "up" if last["profit"] > 0 else "down" if last["profit"] < 0 else None
     div_total = sim["dividend"].sum()
@@ -285,6 +293,9 @@ if holdings:
 else:
     b2.caption("보유수량·평균단가·평가손익·손익률을 입력하면 현재 보유분에서 시작하는 월별 시뮬레이션을 보여 줍니다.")
 
+if chat_btn:
+    chat_dialog(build_system_prompt(market, divs, holdings, sim, sim_settings, pd.Timestamp.now().strftime("%Y-%m-%d")))
+
 # 저장된 보유 정보: 누르면 불러와서 시뮬레이션에 반영
 saved = db.list_holdings()
 with st.expander(f"저장된 보유 정보 ({len(saved)}건) — 누르면 불러옵니다", expanded=bool(saved) and not holdings):
@@ -316,13 +327,13 @@ if market.empty:
     st.info("데이터가 없습니다. 사이드바의 '데이터 업데이트'를 눌러 주세요.")
 else:
     # 해당월 분배금: 그 달에 지급된 분배금(1좌당) 합계. 분배가 없는 달은 '-'
-    month_div = divs.groupby(divs["date"].dt.to_period("M"))["amount"].sum()
+    div_by_month = divs.groupby(divs["date"].dt.to_period("M"))["amount"].sum()
     out = pd.DataFrame({
         "일별": market["date"].dt.strftime("%Y-%m-%d"),
         "시세": market["close"],
         "30년물": market["yield_pct"],
         "환율": market["rate"],
-        "분배금": market["date"].dt.to_period("M").map(month_div),
+        "분배금": market["date"].dt.to_period("M").map(div_by_month),
     }).sort_values("일별", ascending=False)
     st.subheader(f"일별 시세 · 30년물 금리 · 환율 · 분배금 ({out['일별'].min()} ~ {out['일별'].max()}, {len(out):,}일)")
     html_table = sortable_table_html(out, [
