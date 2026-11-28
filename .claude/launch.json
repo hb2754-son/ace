@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "coinbase-preview",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-P", "-m", "streamlit", "run", "C:/Users/sonho/AppData/Local/Temp/claude/38e81ef9aac9ac37/6a041145-49bf-4da9-9067-df4b44446f7b/scratchpad/coinbase_preview/app.py", "--server.port", "8599", "--server.headless", "true"],
+      "port": 8599
+    }
+  ]
+}
